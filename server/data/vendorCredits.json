@@ -1,0 +1,53 @@
+{
+  "vendorCredits": [
+    {
+      "id": "vc-1770354219006",
+      "creditNumber": "VC-00021",
+      "referenceNumber": "1234",
+      "vendorId": "1",
+      "vendorName": "Prajwal Kadam",
+      "orderNumber": "1234",
+      "date": "2026-02-06",
+      "subject": "ok",
+      "reverseCharge": false,
+      "taxType": "tds",
+      "tdsTcs": "",
+      "items": [
+        {
+          "id": "item-1770354152492-0",
+          "itemId": "1770351067854",
+          "itemName": "Tab",
+          "description": "ok",
+          "account": "input_tax_credits",
+          "quantity": 2,
+          "rate": "15000",
+          "tax": "gst_18",
+          "taxAmount": 5400,
+          "amount": 30000,
+          "billId": "1770352012750",
+          "billNumber": "5",
+          "billDate": "2026-02-06",
+          "balanceDue": 88500,
+          "billTotal": 88500,
+          "hsnSac": ""
+        }
+      ],
+      "subTotal": 30000,
+      "discountType": "percentage",
+      "discountValue": "",
+      "discountAmount": 0,
+      "cgst": 0,
+      "sgst": 0,
+      "igst": 0,
+      "tdsTcsAmount": 0,
+      "adjustment": 0,
+      "amount": 35400,
+      "balance": 8260,
+      "notes": "",
+      "status": "OPEN",
+      "createdAt": "2026-02-06T05:03:39.005Z",
+      "updatedAt": "2026-02-09T05:40:13.204Z"
+    }
+  ],
+  "nextCreditNumber": 22
+}
