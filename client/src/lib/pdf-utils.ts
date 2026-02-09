@@ -43,12 +43,14 @@ export async function generatePDFFromElement(
         // Brief delay to ensure rendering
         await new Promise(resolve => setTimeout(resolve, 300));
 
+
         // Create a clone and container for rendering to avoid polluting the UI
         const container = document.createElement('div');
         container.style.position = 'fixed';
         container.style.top = '0';
         container.style.left = '-10000px';
-        container.style.width = '210mm'; // A4 width
+        // Convert 210mm to pixels (at 96 DPI: 210mm = 793.7px)
+        container.style.width = '794px'; // A4 width in pixels
         container.style.backgroundColor = '#ffffff';
         document.body.appendChild(container);
 
@@ -56,7 +58,7 @@ export async function generatePDFFromElement(
         clonedElement.style.border = 'none';
         clonedElement.style.boxShadow = 'none';
         clonedElement.style.margin = '0';
-        clonedElement.style.padding = '0';
+        // Don't reset padding - preserve it from the original element
         clonedElement.style.width = '100%';
         clonedElement.style.backgroundColor = '#ffffff';
         clonedElement.style.minHeight = '0'; // Fix: Clear possible min-height that could cause overflow
@@ -71,11 +73,11 @@ export async function generatePDFFromElement(
             quality: 1,
             pixelRatio: 2,
             width: container.offsetWidth,
-            height: container.offsetHeight,
+            height: clonedElement.offsetHeight,
             style: {
                 transform: 'none',
-                margin: '0',
-                padding: '0'
+                margin: '0'
+                // Don't override padding here - let it inherit from clonedElement
             }
         });
 
@@ -156,7 +158,8 @@ export async function printPDFView(elementId: string, title: string): Promise<vo
         container.style.position = 'fixed';
         container.style.top = '0';
         container.style.left = '-10000px';
-        container.style.width = '210mm'; // A4 width
+        // Convert 210mm to pixels (at 96 DPI: 210mm = 793.7px)
+        container.style.width = '794px'; // A4 width in pixels
         container.style.backgroundColor = '#ffffff';
         document.body.appendChild(container);
 
@@ -164,7 +167,7 @@ export async function printPDFView(elementId: string, title: string): Promise<vo
         clonedElement.style.border = 'none';
         clonedElement.style.boxShadow = 'none';
         clonedElement.style.margin = '0';
-        clonedElement.style.padding = '0';
+        // Don't reset padding - preserve it from the original element
         clonedElement.style.width = '100%';
         clonedElement.style.backgroundColor = '#ffffff';
         clonedElement.style.position = 'relative';
@@ -181,11 +184,11 @@ export async function printPDFView(elementId: string, title: string): Promise<vo
             quality: 1,
             pixelRatio: 2,
             width: container.offsetWidth,
-            height: container.offsetHeight,
+            height: clonedElement.offsetHeight,
             style: {
                 transform: 'none',
-                margin: '0',
-                padding: '0'
+                margin: '0'
+                // Don't override padding here - let it inherit from clonedElement
             }
         });
 

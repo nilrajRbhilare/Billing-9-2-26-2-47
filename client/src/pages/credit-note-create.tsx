@@ -811,38 +811,6 @@ export default function CreditNoteCreate() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            onClick={() => handleSubmit("DRAFT")}
-            disabled={isSubmitting}
-            className="border-slate-200"
-            data-testid="button-save-draft"
-          >
-            {isSubmitting ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : null}
-            Save as Draft
-          </Button>
-          <Button
-            onClick={() => handleSubmit("OPEN")}
-            disabled={isSubmitting}
-            className="bg-[#002e46] hover:bg-[#001f2f] text-white font-semibold"
-            data-testid="button-save-open"
-          >
-            {isSubmitting ? (
-              <Loader2 className="h-4 w-4 animate-spin mr-2" />
-            ) : null}
-            Save as Open
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => setLocation("/credit-notes")}
-            data-testid="button-cancel"
-          >
-            Cancel
-          </Button>
-        </div>
       </div>
 
       <div className="flex-1 overflow-y-auto invisible-scrollbar">
@@ -1201,11 +1169,10 @@ export default function CreditNoteCreate() {
                     <div className="space-y-4">
                       <Label className="text-sm font-semibold text-slate-900">Documents</Label>
                       <div
-                        className={`border-2 border-dashed rounded-lg p-10 flex flex-col items-center justify-center gap-2 group transition-colors cursor-pointer ${
-                          isDragging
+                        className={`border-2 border-dashed rounded-lg p-10 flex flex-col items-center justify-center gap-2 group transition-colors cursor-pointer ${isDragging
                             ? "border-blue-500 bg-blue-100"
                             : "border-blue-200 bg-blue-50/20 hover:bg-blue-50"
-                        }`}
+                          }`}
                         onClick={() => document.getElementById("file-upload-create")?.click()}
                         onDragOver={handleDragOver}
                         onDragLeave={handleDragLeave}
@@ -1769,7 +1736,44 @@ export default function CreditNoteCreate() {
         </div>
       </div>
 
-      {/* Footer removed - buttons moved to header */}
+      {/* Sticky Bottom Bar */}
+      <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-50 transition-all duration-300 md:left-64">
+        <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 px-6 py-4">
+          <Button
+            variant="outline"
+            className="text-slate-500 border-slate-200 bg-slate-50/50 hover:bg-slate-100 hover:text-slate-600 font-medium h-10 md:h-11 px-6 shadow-none"
+            onClick={() => setLocation("/credit-notes")}
+            data-testid="button-cancel"
+          >
+            Cancel
+          </Button>
+          <div className="flex items-center gap-2 md:gap-3 flex-1 justify-end">
+            <Button
+              variant="outline"
+              onClick={() => handleSubmit("DRAFT")}
+              disabled={isSubmitting}
+              className="gap-2 border-slate-200 text-slate-700 hover:bg-slate-50 font-bold uppercase tracking-wider text-[10px] h-10 md:h-11 px-6 shadow-sm"
+              data-testid="button-save-draft"
+            >
+              {isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : null}
+              Save as Draft
+            </Button>
+            <Button
+              onClick={() => handleSubmit("OPEN")}
+              disabled={isSubmitting}
+              className="bg-[#002e46] hover:bg-[#001f2f] text-white font-bold uppercase tracking-wider text-xs h-10 md:h-11 px-6 shadow-sm"
+              data-testid="button-save-open"
+            >
+              {isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+              ) : null}
+              Save as Open
+            </Button>
+          </div>
+        </div>
+      </div>
 
       < Dialog
         open={salespersonDialogOpen}

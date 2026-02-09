@@ -183,7 +183,35 @@ export default function VendorCredits() {
   const [creditsToApply, setCreditsToApply] = useState<{ [billId: string]: number }>({});
   const [setAppliedOnDate, setSetAppliedOnDate] = useState(true);
   const [isApplying, setIsApplying] = useState(false);
-  const [showPdfView, setShowPdfView] = useState(false);
+  const [showPdfView, setShowPdfView] = useState(true);
+  const pdfContainerRef = useRef<HTMLDivElement>(null);
+  const [pdfScale, setPdfScale] = useState(1);
+
+  useEffect(() => {
+    if (!showPdfView || !pdfContainerRef.current) return;
+
+    const updateScale = () => {
+      if (pdfContainerRef.current) {
+        // Account for padding: 48px (md:p-12) on each side = 96px total
+        const containerWidth = pdfContainerRef.current.clientWidth - 96;
+        const docWidth = 794; // 210mm in pixels approx
+        if (containerWidth < docWidth) {
+          setPdfScale(containerWidth / docWidth);
+        } else {
+          setPdfScale(1);
+        }
+      }
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      updateScale();
+    });
+
+    resizeObserver.observe(pdfContainerRef.current);
+    updateScale(); // Initial check
+
+    return () => resizeObserver.disconnect();
+  }, [showPdfView]);
   const journalTabRef = useRef<HTMLButtonElement>(null);
   const [sortBy, setSortBy] = useState<string>('createdTime');
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -677,9 +705,15 @@ export default function VendorCredits() {
 
   return (
     <div className="h-screen flex w-full overflow-hidden bg-slate-50 animate-in fade-in duration-500">
-      <ResizablePanelGroup key={`${selectedCredit ? "split" : "single"}-${isCompact ? "compact" : "full"}`} direction="horizontal" className="h-full w-full">
+      <ResizablePanelGroup
+        id="vendor-credits-panel-group"
+        key={`${selectedCredit ? "split" : "single"}-${isCompact ? "compact" : "full"}`}
+        direction="horizontal"
+        className="h-full w-full"
+      >
         {(!isCompact || !selectedCredit) && (
           <ResizablePanel
+            id="vendor-credits-list-panel"
             defaultSize={isCompact ? 100 : (selectedCredit ? 33 : 100)}
             minSize={isCompact ? 100 : (selectedCredit ? 33 : 100)}
             maxSize={isCompact ? 100 : (selectedCredit ? 33 : 100)}
@@ -990,10 +1024,13 @@ export default function VendorCredits() {
             {!isCompact && (
               <ResizableHandle withHandle className="w-1 bg-slate-200 hover:bg-sidebar/60 hover:w-1.5 transition-all cursor-col-resize" />
             )}
-            <ResizablePanel defaultSize={isCompact ? 100 : 65} minSize={isCompact ? 100 : 30} className="bg-white">
+            <ResizablePanel id="vendor-credit-detail-panel" defaultSize={isCompact ? 100 : 65} minSize={isCompact ? 100 : 30} className="bg-white">
               <div className="flex flex-col overflow-hidden bg-muted/20 h-full">
                 <div className="flex items-center justify-between gap-2 p-3 border-b bg-background">
-                  <h2 className="font-semibold text-lg">{selectedCredit.creditNumber}</h2>
+                  <div className="flex items-center gap-2">
+
+                    <h2 className="font-semibold text-lg">{selectedCredit.creditNumber}</h2>
+                  </div>
                   <div className="flex items-center gap-2">
                     <Button
                       variant="outline"
@@ -1003,6 +1040,15 @@ export default function VendorCredits() {
                       data-testid="button-edit-credit"
                     >
                       <Edit className="h-4 w-4" /> Edit
+                    </Button>
+                    <Button
+                      variant={showPdfView ? "secondary" : "outline"}
+                      size="sm"
+                      className="gap-1"
+                      onClick={() => setShowPdfView(!showPdfView)}
+                      data-testid="button-toggle-pdf-view"
+                    >
+                      {showPdfView ? <><BookOpen className="h-4 w-4" /> View Details</> : <><Eye className="h-4 w-4" /> View PDF</>}
                     </Button>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
@@ -1099,73 +1145,126 @@ export default function VendorCredits() {
 
                     <TabsContent value="document">
                       {showPdfView ? (
-                        <div className="w-full max-w-[210mm] mx-auto shadow-lg bg-white my-8">
+                        <div
+                          ref={pdfContainerRef}
+                          className="flex-1 bg-slate-100/50 p-6 md:p-12 flex justify-center items-start overflow-auto scrollbar-hide min-h-[600px]"
+                        >
                           <div
-                            id="vendor-credit-pdf-content"
-                            className="bg-white"
+                            className="shadow-2xl bg-white border border-slate-200/50 origin-top"
                             style={{
+                              transform: `scale(${pdfScale})`,
                               width: '210mm',
-                              minHeight: '296mm',
-                              backgroundColor: 'white',
-
-                              fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-                              color: '#0f172a',
-                              margin: '0 auto',
-                              boxSizing: 'border-box',
-                              lineHeight: '1.5'
+                              transition: 'transform 0.2s ease-out'
                             }}
                           >
-                            <div style={{ padding: '40px' }}>
-                              <div className="absolute top-0 left-0 -rotate-45 origin-center transform -translate-x-6 translate-y-8 no-print">
-                                <Badge className="bg-sidebar text-white px-6 py-1 text-xs">
+                            <div
+                              id="vendor-credit-pdf-content"
+                              className="bg-white shadow-lg mx-auto"
+                              style={{
+                                width: '210mm',
+                                minHeight: '297mm',
+                                backgroundColor: 'white',
+                                fontFamily: "'Inter', 'Segoe UI', Roboto, sans-serif",
+                                color: '#333',
+                                margin: '0 auto',
+                                boxSizing: 'border-box',
+                                lineHeight: '1.4',
+                                position: 'relative',
+                                padding: '1.5cm',
+                                marginBottom: '0'
+                              }}
+                            >
+                              {/* Status Ribbon */}
+                              <div style={{
+                                position: 'absolute',
+                                top: '0',
+                                left: '0',
+                                width: '100px',
+                                height: '100px',
+                                overflow: 'hidden',
+                                zIndex: 10
+                              }}>
+                                <div style={{
+                                  position: 'relative',
+                                  top: '15px',
+                                  left: '-30px',
+                                  width: '120px',
+                                  background: '#3b82f6',
+                                  color: 'white',
+                                  textAlign: 'center',
+                                  padding: '4px 0',
+                                  transform: 'rotate(-45deg)',
+                                  fontSize: '10px',
+                                  fontWeight: '700',
+                                  textTransform: 'uppercase',
+                                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                }}>
                                   {selectedCredit.status}
-                                </Badge>
-                              </div>
-                              <div style={{ marginBottom: '40px' }}>
-                                <PurchasePDFHeader
-                                  logo={branding?.logo ?? undefined}
-                                  documentTitle="VENDOR CREDIT"
-                                  documentNumber={selectedCredit.creditNumber}
-                                  date={selectedCredit.date}
-                                  referenceNumber={selectedCredit.referenceNumber}
-                                  organization={currentOrganization ?? undefined}
-                                />
+                                </div>
                               </div>
 
-                              <div className="grid grid-cols-1 md:grid-cols-[1.5fr_1fr] gap-12 mb-10">
-                                <div style={{ borderLeft: '3px solid #f1f5f9', paddingLeft: '20px' }}>
-                                  <h4 style={{ fontSize: '11px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '12px', margin: '0' }}>
-                                    VENDOR ADDRESS
-                                  </h4>
-                                  <p style={{ fontSize: '18px', fontWeight: '900', color: '#0f172a', marginBottom: '6px', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
+                              {/* Header */}
+                              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '40px' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                                  {branding?.logo?.url ? (
+                                    <img
+                                      src={branding.logo.url}
+                                      alt="Logo"
+                                      style={{ height: '60px', objectFit: 'contain', marginBottom: '10px' }}
+                                    />
+                                  ) : (
+                                    <h1 style={{ fontSize: '24px', fontWeight: 'bold', color: '#0f172a', margin: '0 0 10px 0' }}>
+                                      {currentOrganization?.name || 'Company Name'}
+                                    </h1>
+                                  )}
+                                  <div style={{ fontSize: '11px', color: '#444', lineHeight: '1.5', maxWidth: '300px' }}>
+                                    <p style={{ margin: '0', fontWeight: 'bold' }}>{currentOrganization?.name}</p>
+                                    <p style={{ margin: '0' }}>{currentOrganization?.street1}</p>
+                                    <p style={{ margin: '0' }}>{currentOrganization?.city}, {currentOrganization?.state} {currentOrganization?.postalCode}</p>
+                                    <p style={{ margin: '0' }}>{currentOrganization?.location || 'India'}</p>
+                                    {currentOrganization?.gstin && <p style={{ margin: '4px 0 0 0' }}>GSTIN {currentOrganization.gstin}</p>}
+                                    {currentOrganization?.email && <p style={{ margin: '0' }}>{currentOrganization.email}</p>}
+                                    {currentOrganization?.website && <p style={{ margin: '0' }}>{currentOrganization.website}</p>}
+                                  </div>
+                                </div>
+                                <div style={{ textAlign: 'right' }}>
+                                  <h2 style={{ fontSize: '28px', fontWeight: '400', color: '#0f172a', margin: '0 0 10px 0', letterSpacing: '1px' }}>
+                                    VENDOR CREDIT
+                                  </h2>
+                                  <p style={{ fontSize: '14px', fontWeight: '600', margin: '0' }}>Credit Note# {selectedCredit.creditNumber}</p>
+                                  <div style={{ marginTop: '10px' }}>
+                                    <p style={{ fontSize: '11px', color: '#666', margin: '0 0 2px 0' }}>Credits Remaining</p>
+                                    <p style={{ fontSize: '18px', margin: '0', fontWeight: '700' }}>{formatCurrency(selectedCredit.balance)}</p>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {/* Vendor and Date Section */}
+                              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '30px', alignItems: 'flex-start' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', maxWidth: '50%' }}>
+                                  <p style={{ fontSize: '11px', color: '#888', margin: '0 0 4px 0' }}>Vendor Address</p>
+                                  <p style={{ fontSize: '13px', fontWeight: '700', color: '#3b82f6', textTransform: 'uppercase', margin: '0 0 4px 0' }}>
                                     {selectedCredit.vendorName}
                                   </p>
-                                  <div style={{ fontSize: '13px', color: '#475569', lineHeight: '1.6' }}>
+                                  <div style={{ fontSize: '11px', color: '#444', lineHeight: '1.5' }}>
                                     {(() => {
                                       const vendor = getVendorDetails(selectedCredit.vendorId);
                                       if (vendor?.billingAddress) {
                                         return (
                                           <>
-                                            {vendor.billingAddress.attention && (
-                                              <p style={{ margin: '0' }}>{vendor.billingAddress.attention}</p>
-                                            )}
-                                            {vendor.billingAddress.street1 && (
-                                              <p style={{ margin: '0' }}>{vendor.billingAddress.street1}</p>
-                                            )}
-                                            {vendor.billingAddress.street2 && (
-                                              <p style={{ margin: '0' }}>{vendor.billingAddress.street2}</p>
-                                            )}
+                                            {vendor.billingAddress.street1 && <p style={{ margin: '0' }}>{vendor.billingAddress.street1}</p>}
+                                            {vendor.billingAddress.street2 && <p style={{ margin: '0' }}>{vendor.billingAddress.street2}</p>}
                                             {(vendor.billingAddress.city || vendor.billingAddress.state) && (
                                               <p style={{ margin: '0' }}>
                                                 {[vendor.billingAddress.city, vendor.billingAddress.state].filter(Boolean).join(', ')}
                                               </p>
                                             )}
-                                            {(vendor.billingAddress.countryRegion || vendor.billingAddress.pinCode) && (
+                                            {(vendor.billingAddress.pinCode || vendor.billingAddress.countryRegion) && (
                                               <p style={{ margin: '0' }}>
-                                                {[vendor.billingAddress.countryRegion, vendor.billingAddress.pinCode].filter(Boolean).join(' - ')}
+                                                {[vendor.billingAddress.pinCode, vendor.billingAddress.countryRegion].filter(Boolean).join(', ')}
                                               </p>
                                             )}
-                                            {vendor.gstin && <p style={{ margin: '4px 0 0 0', fontWeight: '600', color: '#991b1b' }}>GSTIN: {vendor.gstin}</p>}
+                                            {vendor.gstin && <p style={{ margin: '4px 0 0 0', color: '#333' }}>GSTIN {vendor.gstin}</p>}
                                           </>
                                         );
                                       }
@@ -1173,138 +1272,114 @@ export default function VendorCredits() {
                                     })()}
                                   </div>
                                 </div>
-                                <div style={{ borderLeft: '3px solid #f1f5f9', paddingLeft: '20px' }}>
-                                  <h4 style={{ fontSize: '11px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '12px', margin: '0' }}>
-                                    SHIP TO
-                                  </h4>
-                                  <p style={{ fontSize: '18px', fontWeight: '900', color: '#0f172a', marginBottom: '6px', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
-                                    {currentOrganization?.name || 'Your Company'}
-                                  </p>
-                                  <div style={{ fontSize: '13px', color: '#475569', lineHeight: '1.6' }}>
-                                    <p style={{ margin: '0' }}>{currentOrganization?.street1 || ''} {currentOrganization?.city || ''}</p>
+
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: '200px' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '24px' }}>
+                                    <span style={{ fontSize: '11px', color: '#666', minWidth: '100px', textAlign: 'right' }}>Date :</span>
+                                    <span style={{ fontSize: '11px', fontWeight: '500', minWidth: '80px', textAlign: 'right' }}>{formatDate(selectedCredit.date)}</span>
+                                  </div>
+                                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '24px' }}>
+                                    <span style={{ fontSize: '11px', color: '#666', minWidth: '100px', textAlign: 'right' }}>Reference number :</span>
+                                    <span style={{ fontSize: '11px', fontWeight: '500', minWidth: '80px', textAlign: 'right' }}>{selectedCredit.referenceNumber || '-'}</span>
                                   </div>
                                 </div>
                               </div>
 
-                              <div className="grid grid-cols-1 md:grid-cols-3 gap-[2px] mb-10 bg-slate-100 rounded-lg overflow-hidden border border-slate-100">
-                                <div style={{ backgroundColor: '#ffffff', padding: '16px' }}>
-                                  <p style={{ fontSize: '10px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 4px 0' }}>Credit Date</p>
-                                  <p style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', margin: '0' }}>{formatDate(selectedCredit.date)}</p>
-                                </div>
-                                <div style={{ backgroundColor: '#ffffff', padding: '16px' }}>
-                                  <p style={{ fontSize: '10px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 4px 0' }}>Reference#</p>
-                                  <p style={{ fontSize: '13px', fontWeight: '800', color: '#0f172a', margin: '0' }}>{selectedCredit.referenceNumber || '-'}</p>
-                                </div>
-                                <div style={{ backgroundColor: '#ffffff', padding: '16px' }}>
-                                  <p style={{ fontSize: '10px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 4px 0' }}>Status</p>
-                                  <p style={{ fontSize: '13px', fontWeight: '800', color: '#991b1b', textTransform: 'uppercase', margin: '0' }}>{selectedCredit.status}</p>
-                                </div>
-                              </div>
-
                               {/* Items Table */}
-                              <div style={{ marginBottom: '32px' }}>
-                                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+                              <div style={{ marginBottom: '30px' }}>
+                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                   <thead>
-                                    <tr style={{ backgroundColor: '#991b1b', color: '#ffffff' }}>
-                                      <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em', borderRadius: '4px 0 0 0' }}>#</th>
-                                      <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Item & Description</th>
-                                      <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'center' }}>Qty</th>
-                                      <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right' }}>Rate</th>
-                                      <th style={{ padding: '12px 16px', fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.05em', textAlign: 'right', borderRadius: '0 4px 0 0' }}>Amount</th>
+                                    <tr style={{ backgroundColor: '#333', color: 'white' }}>
+                                      <th style={{ padding: '6px 10px', fontSize: '10px', fontWeight: '700', textAlign: 'left', width: '30px' }}>#</th>
+                                      <th style={{ padding: '6px 10px', fontSize: '10px', fontWeight: '700', textAlign: 'left' }}>Item & Description</th>
+                                      <th style={{ padding: '6px 10px', fontSize: '10px', fontWeight: '700', textAlign: 'center', width: '80px' }}>HSN/SAC</th>
+                                      <th style={{ padding: '6px 10px', fontSize: '10px', fontWeight: '700', textAlign: 'center', width: '60px' }}>Qty</th>
+                                      <th style={{ padding: '6px 10px', fontSize: '10px', fontWeight: '700', textAlign: 'right', width: '100px' }}>Rate</th>
+                                      <th style={{ padding: '6px 10px', fontSize: '10px', fontWeight: '700', textAlign: 'right', width: '100px' }}>Amount</th>
                                     </tr>
                                   </thead>
                                   <tbody>
                                     {selectedCredit.items.map((item, index) => (
-                                      <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                        <td style={{ padding: '16px', fontSize: '13px', color: '#64748b', verticalAlign: 'top' }}>{index + 1}</td>
-                                        <td style={{ padding: '16px', verticalAlign: 'top' }}>
-                                          <p style={{ fontSize: '14px', fontWeight: '700', color: '#0f172a', margin: '0 0 4px 0' }}>{item.itemName}</p>
-                                          {item.description && (
-                                            <p style={{ fontSize: '12px', color: '#64748b', margin: '0', lineHeight: '1.4' }}>{item.description}</p>
-                                          )}
+                                      <tr key={item.id} style={{ borderBottom: '1px solid #eee' }}>
+                                        <td style={{ padding: '10px', fontSize: '11px', color: '#333', textAlign: 'left', verticalAlign: 'top' }}>{index + 1}</td>
+                                        <td style={{ padding: '10px', fontSize: '11px', color: '#333', textAlign: 'left', verticalAlign: 'top' }}>
+                                          <p style={{ margin: '0', fontWeight: '600' }}>{item.itemName}</p>
+                                          {item.description && <p style={{ margin: '4px 0 0 0', color: '#666', fontSize: '10px' }}>{item.description}</p>}
                                         </td>
-                                        <td style={{ padding: '16px', fontSize: '13px', color: '#0f172a', textAlign: 'center', verticalAlign: 'top', fontWeight: '600' }}>{item.quantity}</td>
-                                        <td style={{ padding: '16px', fontSize: '13px', color: '#0f172a', textAlign: 'right', verticalAlign: 'top' }}>
-                                          {formatCurrency(typeof item.rate === 'string' ? parseFloat(item.rate) : item.rate)}
-                                        </td>
-                                        <td style={{ padding: '16px', fontSize: '13px', color: '#0f172a', textAlign: 'right', verticalAlign: 'top', fontWeight: '700' }}>{formatCurrency(item.amount)}</td>
+                                        <td style={{ padding: '10px', fontSize: '11px', color: '#333', textAlign: 'center', verticalAlign: 'top' }}>{item.hsnSac || '-'}</td>
+                                        <td style={{ padding: '10px', fontSize: '11px', color: '#333', textAlign: 'center', verticalAlign: 'top' }}>{item.quantity.toFixed(2)}</td>
+                                        <td style={{ padding: '10px', fontSize: '11px', color: '#333', textAlign: 'right', verticalAlign: 'top' }}>{(typeof item.rate === 'string' ? parseFloat(item.rate) : item.rate).toFixed(2)}</td>
+                                        <td style={{ padding: '10px', fontSize: '11px', color: '#333', textAlign: 'right', verticalAlign: 'top' }}>{item.amount.toFixed(2)}</td>
                                       </tr>
                                     ))}
                                   </tbody>
                                 </table>
                               </div>
 
-                              {/* Summary Section */}
-                              <div className="flex flex-col md:flex-row gap-12">
-                                <div className="flex-1 flex flex-col gap-5">
-                                  {selectedCredit.notes && (
-                                    <div style={{ backgroundColor: '#fdfdfd', padding: '16px', borderRadius: '4px', borderLeft: '4px solid #fecaca' }}>
-                                      <h4 style={{ fontSize: '11px', fontWeight: '800', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '8px', margin: '0 0 8px 0' }}>
-                                        Notes
-                                      </h4>
-                                      <p style={{ fontSize: '13px', color: '#475569', margin: '0', lineHeight: '1.6' }}>{selectedCredit.notes}</p>
-                                    </div>
-                                  )}
-                                </div>
-
-                                <div className="w-full md:w-[320px] bg-slate-50 rounded-lg p-5 border border-slate-100 self-start">
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '13px' }}>
-                                    <span style={{ color: '#64748b', fontWeight: '600' }}>Sub Total</span>
-                                    <span style={{ color: '#0f172a', fontWeight: '700' }}>{formatCurrency(selectedCredit.subTotal)}</span>
+                              {/* Totals Section */}
+                              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                                <div style={{ width: '280px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                                    <span style={{ color: '#666', textAlign: 'right', flex: 1, paddingRight: '20px' }}>Sub Total</span>
+                                    <span style={{ fontWeight: '500', width: '100px', textAlign: 'right' }}>{selectedCredit.subTotal.toFixed(2)}</span>
                                   </div>
                                   {(() => {
                                     const { cgst, sgst } = calculateTaxDetails(selectedCredit);
                                     return (
                                       <>
                                         {cgst > 0 && (
-                                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '13px' }}>
-                                            <span style={{ color: '#64748b', fontWeight: '600' }}>CGST</span>
-                                            <span style={{ color: '#0f172a', fontWeight: '700' }}>{formatCurrency(cgst)}</span>
+                                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                                            <span style={{ color: '#666', textAlign: 'right', flex: 1, paddingRight: '20px' }}>CGST9 (9%)</span>
+                                            <span style={{ fontWeight: '500', width: '100px', textAlign: 'right' }}>{cgst.toFixed(2)}</span>
                                           </div>
                                         )}
                                         {sgst > 0 && (
-                                          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px', fontSize: '13px' }}>
-                                            <span style={{ color: '#64748b', fontWeight: '600' }}>SGST</span>
-                                            <span style={{ color: '#0f172a', fontWeight: '700' }}>{formatCurrency(sgst)}</span>
+                                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                                            <span style={{ color: '#666', textAlign: 'right', flex: 1, paddingRight: '20px' }}>SGST9 (9%)</span>
+                                            <span style={{ fontWeight: '500', width: '100px', textAlign: 'right' }}>{sgst.toFixed(2)}</span>
                                           </div>
                                         )}
                                       </>
                                     );
                                   })()}
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '16px', paddingTop: '16px', borderTop: '2px solid #e2e8f0' }}>
-                                    <span style={{ fontSize: '16px', fontWeight: '800', color: '#0f172a' }}>Total</span>
-                                    <span style={{ fontSize: '18px', fontWeight: '800', color: '#991b1b' }}>{formatCurrency(selectedCredit.amount)}</span>
+                                  {selectedCredit.tdsTcsAmount && selectedCredit.tdsTcsAmount > 0 && (
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
+                                      <div style={{ flex: 1, textAlign: 'right', paddingRight: '20px' }}>
+                                        <p style={{ margin: '0', color: '#666' }}>Amount Withheld</p>
+                                        <p style={{ margin: '0', color: '#666', fontSize: '9px' }}>(Section 194 H)</p>
+                                      </div>
+                                      <span style={{ fontWeight: '500', width: '100px', textAlign: 'right', color: '#ef4444' }}>(-) {selectedCredit.tdsTcsAmount.toFixed(2)}</span>
+                                    </div>
+                                  )}
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px', borderTop: '1px solid #eee', paddingTop: '8px' }}>
+                                    <span style={{ fontWeight: '700', textAlign: 'right', flex: 1, paddingRight: '20px' }}>Total</span>
+                                    <span style={{ fontWeight: '700', width: '100px', textAlign: 'right' }}>{formatCurrency(selectedCredit.amount)}</span>
                                   </div>
                                   <div style={{
                                     display: 'flex',
                                     justifyContent: 'space-between',
-                                    marginTop: '12px',
-                                    padding: '12px',
-                                    backgroundColor: '#fff5f5',
-                                    borderRadius: '4px',
-                                    border: '1px solid #fee2e2'
+                                    fontSize: '11px',
+                                    backgroundColor: '#f9f9f9',
+                                    padding: '8px 4px',
+                                    marginTop: '4px'
                                   }}>
-                                    <span style={{ fontSize: '12px', fontWeight: '700', color: '#991b1b' }}>Credits Remaining</span>
-                                    <span style={{ fontSize: '13px', fontWeight: '800', color: '#b91c1c' }}>{formatCurrency(selectedCredit.balance)}</span>
+                                    <span style={{ fontWeight: '700', textAlign: 'right', flex: 1, paddingRight: '20px' }}>Credits Remaining</span>
+                                    <span style={{ fontWeight: '700', width: '100px', textAlign: 'right' }}>{formatCurrency(selectedCredit.balance)}</span>
                                   </div>
                                 </div>
                               </div>
 
                               {/* Signature Section */}
-                              <div style={{ marginTop: '64px', display: 'flex', justifyContent: 'flex-end', textAlign: 'center' }}>
-                                <div>
-                                  {branding?.signature?.url ? (
+                              <div style={{ marginTop: '80px' }}>
+                                <p style={{ fontSize: '11px', margin: '0 0 10px 0', color: '#333' }}>Authorized Signature</p>
+                                <div style={{ width: '250px', borderBottom: '1px solid #000' }}>
+                                  {branding?.signature?.url && (
                                     <img
                                       src={branding.signature.url}
                                       alt="Signature"
-                                      style={{ maxHeight: '80px', maxWidth: '200px', objectFit: 'contain', marginBottom: '8px' }}
+                                      style={{ maxHeight: '50px', maxWidth: '180px', objectFit: 'contain', marginBottom: '2px' }}
                                     />
-                                  ) : (
-                                    <div style={{ height: '80px', width: '200px', borderBottom: '1px solid #e2e8f0', marginBottom: '8px' }}></div>
                                   )}
-                                  <p style={{ fontSize: '12px', fontWeight: '700', color: '#0f172a', textTransform: 'uppercase', letterSpacing: '1px', margin: '0' }}>
-                                    Authorized Signature
-                                  </p>
                                 </div>
                               </div>
                             </div>

@@ -1,6 +1,86 @@
 {
   "bills": [
     {
+      "id": "1770632465879",
+      "organizationId": "1",
+      "billNumber": "11",
+      "orderNumber": "",
+      "vendorId": "1",
+      "vendorName": "Prajwal Kadam",
+      "vendorAddress": {
+        "street1": "Balewadi, Pune",
+        "street2": "Balewadi, Pune",
+        "city": "Pune",
+        "state": "[MH] - Maharashtra",
+        "pinCode": "413104",
+        "country": "India",
+        "gstin": ""
+      },
+      "billDate": "2026-02-09",
+      "dueDate": "2026-02-09",
+      "paymentTerms": "Due on Receipt",
+      "reverseCharge": false,
+      "subject": "",
+      "items": [
+        {
+          "id": "1770632445943",
+          "itemName": "Tab",
+          "description": "ok",
+          "account": "input_tax_credits",
+          "quantity": 199.99,
+          "rate": 15000,
+          "tax": "",
+          "taxAmount": 0,
+          "customerDetails": "none",
+          "amount": 2999850
+        }
+      ],
+      "subTotal": 2999850,
+      "discountType": "percent",
+      "discountValue": 0,
+      "discountAmount": 0,
+      "taxType": "TDS",
+      "taxCategory": "none",
+      "taxAmount": 0,
+      "adjustment": 0,
+      "adjustmentDescription": "",
+      "total": 2999850,
+      "amountPaid": 133809,
+      "balanceDue": 2866041,
+      "notes": "",
+      "attachments": [],
+      "status": "PARTIALLY_PAID",
+      "pdfTemplate": "Standard Template",
+      "journalEntries": [],
+      "createdAt": "2026-02-09T10:21:05.879Z",
+      "updatedAt": "2026-02-09T10:22:32.698Z",
+      "createdBy": "Admin User",
+      "activityLogs": [
+        {
+          "id": "1",
+          "timestamp": "2026-02-09T10:21:05.879Z",
+          "action": "created",
+          "description": "Bill created for ₹29,99,850",
+          "user": "Admin User"
+        },
+        {
+          "id": "2",
+          "timestamp": "2026-02-09T10:22:32.698Z",
+          "action": "credit_applied",
+          "description": "Vendor Credit VC-00022 applied: ₹133809.00",
+          "user": "Admin User"
+        }
+      ],
+      "creditsApplied": [
+        {
+          "creditId": "vc-1770631834544",
+          "creditNumber": "VC-00022",
+          "amount": 133809,
+          "appliedDate": "2026-02-09"
+        }
+      ]
+    },
+    {
       "id": "1770366574889",
       "organizationId": "1",
       "billNumber": "9",
@@ -45,7 +125,7 @@
       "status": "PAID",
       "pdfTemplate": "Standard Template",
       "createdAt": "2026-02-06T08:29:34.887Z",
-      "updatedAt": "2026-02-09T05:40:13.204Z",
+      "updatedAt": "2026-02-09T10:10:34.543Z",
       "createdBy": "Admin User",
       "activityLogs": [
         {
@@ -174,14 +254,14 @@
       "adjustmentDescription": "",
       "total": 45000,
       "amountPaid": 0,
-      "balanceDue": 45000,
+      "balanceDue": 0,
       "notes": "",
       "attachments": [],
       "status": "OPEN",
       "pdfTemplate": "Standard Template",
       "journalEntries": [],
       "createdAt": "2026-02-06T08:29:00.695Z",
-      "updatedAt": "2026-02-06T08:29:00.695Z",
+      "updatedAt": "2026-02-09T10:10:34.543Z",
       "createdBy": "Admin User",
       "activityLogs": [
         {
@@ -232,13 +312,13 @@
       "adjustmentDescription": "",
       "total": 18186,
       "amountPaid": 13700,
-      "balanceDue": 4486,
+      "balanceDue": 0,
       "notes": "",
       "attachments": [],
       "status": "PARTIALLY_PAID",
       "pdfTemplate": "Standard Template",
       "createdAt": "2026-02-06T06:35:42.467Z",
-      "updatedAt": "2026-02-06T08:18:19.731Z",
+      "updatedAt": "2026-02-09T10:10:34.543Z",
       "createdBy": "Admin User",
       "activityLogs": [
         {
@@ -315,7 +395,7 @@
       ]
     }
   ],
-  "nextBillNumber": 11,
+  "nextBillNumber": 12,
   "accounts": [
     {
       "id": "1",
